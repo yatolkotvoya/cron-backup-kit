@@ -1,0 +1,7 @@
+# cron-backup settings
+# Use absolute paths so the script behaves the same from cron.
+source_dir = "/srv/data"
+destination_dir = "/var/backups/cron-backup"
+archive_prefix = "snapshot"
+retention_count = 7
+lock_dir = "/run/cron-backup.lock"
