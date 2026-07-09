@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+REPO_ROOT=$(cd -- "$SCRIPT_DIR/.." && pwd)
+# shellcheck source=../lib/backup.sh
+. "$REPO_ROOT/lib/backup.sh"
+
+usage() {
+  cat <<'USAGE'
+Usage: cron-backup [--config FILE] [--dry-run]
+
+Create a tar.gz snapshot of source_dir and prune old archives.
+USAGE
+}
+
+CONFIG_FILE="$REPO_ROOT/conf/backup.toml"
+DRY_RUN=0
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --config)
+      [ "$#" -ge 2 ] || die "--config needs a path"
+      CONFIG_FILE=$2
+      shift 2
+      ;;
+    --dry-run)
+      DRY_RUN=1
+      shift
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      die "unknown argument: $1"
+      ;;
+  esac
+done
+
+load_config "$CONFIG_FILE"
+validate_config
+acquire_lock
+trap release_lock EXIT
+trap 'exit 130' INT TERM
+run_backup "$DRY_RUN"
